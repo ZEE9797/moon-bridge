@@ -1,64 +1,97 @@
-# Moon Bridge
+﻿# Moon Bridge — Multi-Protocol LLM Proxy & Translation Engine
 
-Moon Bridge 是一个用 Go 编写的协议转换与模型路由代理。对外暴露 **OpenAI Responses API**（`/v1/responses`），对内支持 **Anthropic Messages**、**Google Gemini（GenAI）**、**OpenAI Chat Completions** 等多种上游协议。客户端指定不同模型别名时，自动将请求路由到对应上游 Provider 并在协议间自动转换。
+> Production-grade Go backend — 163 .go files, 1.5 MB of code, 296 commits, 4-layer architecture.
+> Built by ZEE9797.
 
+<<<<<<< Updated upstream
 > 🍳 **新手先看这里** → [CookBook.md](CookBook.md)：一份按目标找做法的菜谱，5 分钟跑通第一个对话。
 > 官方qq群：1103798316
+=======
+## What It Does
+>>>>>>> Stashed changes
 
----
+Moon Bridge is an HTTP proxy server that exposes a unified OpenAI Responses API
+(/v1/responses) while internally translating requests to four upstream protocols:
 
-## 快速开始
+- Anthropic Messages — Claude
+- OpenAI Chat Completions — GPT-4, DeepSeek, etc.
+- Google Gemini (GenAI) — Gemini
+- OpenAI Responses — pass-through
 
+Clients speak one protocol. Moon Bridge handles the rest.
+
+## Architecture
+
+Client (OpenAI Responses API) -> Server (route dispatch, auth, tracing)
+-> Protocol Translation (OpenAI <-> Unified Core <-> Upstream API)
+-> Plugin System (hooks, web search injection) -> Upstream Provider
+
+## Tech Highlights
+
+- 4 protocol adapters with real-time streaming translation
+- Tool call translation across incompatible protocols
+- Plugin system with request pre/post hooks and stream interception
+- Auto web search injection (Tavily / Firecrawl)
+- Prompt caching with explicit/automatic/hybrid modes
+- Hot config reload at runtime via management API + SQLite
+- Full request tracing organized by session/model/category
+- Cloudflare Workers deployment support
+- Docker-ready
+
+## Quick Start
 ```bash
-# 复制配置并编辑
 cp config.example.yml config.yml
-# 修改 config.yml 中的 api_key
-
-# 启动
+# edit config.yml with your API keys
 go run ./cmd/moonbridge -config config.yml
-
-# 另见 CookBook.md 中的详细使用场景
 ```
 
-要求 Go 1.25+。
+Requires Go 1.25+.
 
-## 核心能力
+## Command Line
 
-- **协议转换**：OpenAI Responses → Anthropic Messages / Google Gemini / OpenAI Chat，适配四种上游协议
-- **模型路由**：通过 `routes` 配置将模型别名映射到不同 Provider 的上游模型名
-- **插件扩展**：`CorePluginHooks` 接口，支持请求预处理、响应后处理、流拦截
-- **请求跟踪**：完整链路记录，每步转换均可追溯
-- **用量统计**：按会话聚合 token 与费用
-- **管理 API**：运行时热重载配置（需启用持久化）
-- **Web Search 注入**：自动/注入模式，支持 Tavily、Firecrawl
-- **Prompt 缓存**：explicit / automatic / hybrid 三种模式
+| Flag | Description |
+|---|---|
+| -config | Config file path |
+| -addr | Override listen address |
+| -mode | Transform / CaptureAnthropic / CaptureResponse |
+| -print-codex-config <model> | Generate Codex CLI config |
 
-## 三种工作模式
+## HTTP Endpoints
 
-| 模式 | 行为 |
-|------|------|
-| `Transform`（默认） | 接收 OpenAI Responses 请求 → 协议转换 → 转发 → 反向转换后返回 |
-| `CaptureAnthropic` | 接收 Anthropic Messages 请求 → 透明转发到 Anthropic 上游 |
-| `CaptureResponse` | 接收 OpenAI Responses 请求 → 透明转发到 OpenAI 上游 |
+| Endpoint | Method | Purpose |
+|---|---|---|
+| /v1/responses | POST | Main entry (OpenAI Responses API) |
+| /v1/models | GET | List available models |
+| /health | GET | Health check |
+| /api/v1/config | GET/PUT | Runtime config management |
+| /api/v1/models | GET/POST/PUT/DELETE | Model CRUD |
+| /api/v1/providers | GET/POST/DELETE | Provider management |
 
-## 配置说明
+## Key Technical Decisions
 
-采用 YAML 格式，核心结构为 `models`、`providers`、`routes` 三段式。完整配置说明见 [CONFIGURATION.md](docs/CONFIGURATION.md)。
+**Unified Core Types** — All adapters translate to/from a shared CoreRequest/CoreResponse model,
+eliminating NxM conversion matrices for cross-protocol tool calls.
 
-## 与 Codex CLI 配合使用
+**Plugin Architecture** — MutateCoreRequest / OnStreamEvent / RememberContent hooks allow
+extensions to inject behavior (web search, visual processing) without touching adapter code.
 
-将 Moon Bridge 地址设为 Codex 的 OpenAI API Base URL 即可：
+**Provider Protocol Field** — Each provider declares its native protocol via a config field.
+The dispatch layer routes to the correct adapter automatically.
 
-```toml
-[openai]
-base_url = "http://127.0.0.1:38440/v1"
-api_key = "any-non-empty-value"
-```
+## What This Demonstrates
 
-然后在 Moon Bridge 配置中定义与 Codex 模型同名的路由。
+This project showcases:
+- Go stdlib-first production HTTP server design
+- Multi-protocol real-time streaming in Go
+- Clean architecture with dependency inversion (adapters implement shared interfaces)
+- Comprehensive test coverage (e2e tests for each protocol pair)
+- Configuration system with hot-reload and schema generation
+- Plugin-based extensibility without core modification
+- CI/CD with GitHub Actions
 
-## 与 Claude Code 配合使用
+## License
 
+<<<<<<< Updated upstream
 ```bash
 claude --model your-alias --api-url http://127.0.0.1:38440 --api-key any-value
 ```
@@ -103,3 +136,6 @@ docker run -p 38440:38440 -v $(pwd)/config.yml:/config/config.yml moonbridge
 ## 许可证
 
 [GPL v3](LICENSE)
+=======
+GPL v3
+>>>>>>> Stashed changes
